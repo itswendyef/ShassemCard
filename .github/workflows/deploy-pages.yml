@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - uses: pnpm/action-setup@v4
         with:
           version: 10.34.3
@@ -31,6 +33,14 @@ jobs:
       - run: pnpm build --base "${PAGES_BASE_PATH%/}/"
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - name: Verify the card images are real PNG files
+        run: |
+          for image in dist/card/{1,2,3}.png; do
+            if [[ ! -f "$image" ]] || [[ "$(file --brief --mime-type "$image")" != image/png ]]; then
+              echo "::error::$image is missing or is not a PNG. Make sure the original image was pushed to Git LFS."
+              exit 1
+            fi
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
